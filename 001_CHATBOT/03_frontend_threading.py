@@ -5,7 +5,7 @@ import uuid
 
 def generate_thread_id():
     thread_id = uuid.uuid4()
-    return thread_id
+    return str(thread_id)
 
 def add_thread(thread_id):
     if thread_id not in st.session_state['chat_threads']:
@@ -22,6 +22,18 @@ def load_conversation(thread_id):
 
     return state.values.get('messages',[])
 
+def extract_text(content):
+    if isinstance(content, str):
+        return content
+    elif isinstance(content, list):
+        # Extract text if the content is a list of blocks
+        text_parts = []
+        for block in content:
+            if isinstance(block, dict) and block.get("type") == "text":
+                text_parts.append(block.get("text", ""))
+        return "".join(text_parts)
+    return str(content)
+
 
 if 'message_history' not in st.session_state:
     st.session_state['message_history'] = []
@@ -35,9 +47,7 @@ if 'chat_threads' not in st.session_state:
 add_thread(st.session_state['thread_id'])
 
 # loading the conversation history
-for message in st.session_state['message_history']:
-    with st.chat_message(message['role']):
-        st.markdown(message['content'])
+
 
 #{'role': 'user', 'content': 'Hi'}
 #{'role': 'assistant', 'content': 'Hi=ello'}
@@ -48,6 +58,7 @@ st.sidebar.title('MY Chatbot')
 
 if st.sidebar.button('New Chat'):
     reset_chat()
+    
 
 st.sidebar.header("My chat")
 
@@ -63,18 +74,17 @@ for thread_id in st.session_state['chat_threads'][::-1]:
                 role='user'
             else:
                 role='assistant'
-            temp_messages.append({'role': role, 'content': msg.content})
+
+            parsed_content = extract_text(msg.content)
+            temp_messages.append({'role': role, 'content': parsed_content})
 
         st.session_state['message_history'] = temp_messages
-
 
 for message in st.session_state['message_history']:
     with st.chat_message(message['role']):
         st.text(message['content'])
 
 user_input = st.chat_input('Type here')
-
-
 
 if user_input:
 
